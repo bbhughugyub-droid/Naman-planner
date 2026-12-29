@@ -1236,5 +1236,18 @@ q('ics').onclick=()=>{const t=(q('st').value||'18:00').replace(':',''),n=new Dat
 const s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//nm//EN','BEGIN:VEVENT','UID:study@nm','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t+'00','DURATION:PT1H','RRULE:FREQ=DAILY','SUMMARY:Study time','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Study time','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/calendar'}));a.download='study.ics';a.click()};
 setInterval(()=>{const end=get('end',0),left=end?Math.max(0,Math.ceil((end-Date.now())/1000)):1800;q('ytc').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
 if(end&&!left){set('end',0);ring('30 minutes of YouTube done!')}const n=new Date(),day=n.toDateString();if(n.toTimeString().slice(0,5)===get('time','')&&get('rang','')!==day){set('rang',day);ring('Time to study!')}},1000)})();</script>
+<button id="eb" style="position:fixed;left:16px;bottom:16px;z-index:999;border:0;border-radius:30px;padding:14px 18px;font:600 15px sans-serif;background:#ffd166;color:#1b1250">✏️ Edit text</button>
+<script>(()=>{let on=false,map={};
+const def={'Grow my business':'Do well in exams','Launch it':'Make a study timetable','date night':'family','Weekly date night':'Weekly family time','work':'study','In 2027 I feel calm, strong and proud of my work.':'In 2027 I feel calm, strong and proud of my effort.','“In 2027 I feel calm, strong and proud of my work.”':'“In 2027 I feel calm, strong and proud of my effort.”'};
+try{map=JSON.parse(localStorage.getItem('nm_text'))||{}}catch{}
+function fix(n){const p=n.parentElement;if(!p||p.closest('script,style,#eb'))return;if(n._s!==n.nodeValue)n._o=n.nodeValue;const k=n._o.trim(),v=map[k]??def[k];const out=v===undefined?n._o:n._o.replace(k,()=>v);n._s=out;if(n.nodeValue!==out)n.nodeValue=out}
+function walk(r){if(r.nodeType===3)return fix(r);const w=document.createTreeWalker(r,4);let n;while(n=w.nextNode())fix(n)}
+walk(document.body);
+new MutationObserver(m=>m.forEach(x=>x.type==='characterData'?fix(x.target):x.addedNodes.forEach(walk))).observe(document.body,{subtree:true,childList:true,characterData:true});
+const b=document.getElementById('eb');
+document.addEventListener('click',e=>{if(e.target===b){on=!on;b.textContent=on?'✅ Done editing':'✏️ Edit text';return}if(!on)return;e.preventDefault();e.stopImmediatePropagation();
+let r=document.caretRangeFromPoint?.(e.clientX,e.clientY),n=r?.startContainer;if(!n||n.nodeType!==3||!e.target.contains(n))n=[...e.target.childNodes].find(c=>c.nodeType===3&&c.nodeValue.trim());
+if(!n){const w=document.createTreeWalker(e.target,4);while((n=w.nextNode())&&!n.nodeValue.trim());}
+if(!n)return;fix(n);const k=n._o.trim(),v=prompt('New text',n.nodeValue.trim());if(v===null||!v.trim())return;map[k]=v.trim();try{localStorage.setItem('nm_text',JSON.stringify(map))}catch{alert('Could not save')}walk(document.body)},true)})();</script>
 </body>
 </html>
