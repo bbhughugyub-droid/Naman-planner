@@ -1249,5 +1249,28 @@ document.addEventListener('click',e=>{if(e.target===b){on=!on;b.textContent=on?'
 let r=document.caretRangeFromPoint?.(e.clientX,e.clientY),n=r?.startContainer;if(!n||n.nodeType!==3||!e.target.contains(n))n=[...e.target.childNodes].find(c=>c.nodeType===3&&c.nodeValue.trim());
 if(!n){const w=document.createTreeWalker(e.target,4);while((n=w.nextNode())&&!n.nodeValue.trim());}
 if(!n)return;fix(n);const k=n._o.trim(),v=prompt('New text',n.nodeValue.trim());if(v===null||!v.trim())return;map[k]=v.trim();try{localStorage.setItem('nm_text',JSON.stringify(map))}catch{alert('Could not save')}walk(document.body)},true)})();</script>
+<style>#mb{position:fixed;right:16px;bottom:76px;z-index:999;border:0;border-radius:30px;padding:14px 18px;font:600 15px sans-serif;background:#1db954;color:#06210f}
+#md,#nd{border:0;border-radius:24px;padding:20px;width:min(340px,92vw);color:#1b1250;font-family:sans-serif}#md input[type=text],#md button,#nd button{font:inherit;padding:8px;margin:3px 0;border-radius:10px;border:1px solid #aab}#md label{display:flex;gap:8px;padding:5px 0;flex:1}#md .r{display:flex;align-items:center}#nd textarea{width:100%;height:200px;font:inherit}
+#sp{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;z-index:998;width:min(360px,94vw);border:0;border-radius:12px;display:none}</style>
+<button id="mb">⚙️ Menu & Spotify</button>
+<dialog id="md"><h3>Spotify</h3><input type="text" id="su" placeholder="Paste a Spotify playlist link"><button id="sl">Add player</button> <button id="sh">Show / hide</button> <button id="so">Remove</button>
+<h3>Menu</h3><div id="ml"></div><input type="text" id="nn" placeholder="New item name"><button id="na">Add</button><p><button id="mc">Close</button></p></dialog>
+<dialog id="nd"><h3 id="nt"></h3><textarea id="nx"></textarea><button id="nc">Close</button></dialog>
+<iframe id="sp" height="152" allow="encrypted-media; autoplay" title="Spotify"></iframe>
+<script>(()=>{const q=i=>document.getElementById(i),get=(k,d)=>{try{return JSON.parse(localStorage.getItem('nm_'+k))??d}catch{return d}},set=(k,v)=>{try{localStorage.setItem('nm_'+k,JSON.stringify(v))}catch{alert('Could not save')}};
+let hide=get('hide',[]),own=get('own',[]),cur;const nav=q('nav');
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+function draw(){nav.querySelectorAll('a[data-v]').forEach(a=>a.style.display=hide.includes(a.dataset.v)?'none':'');nav.querySelectorAll('.own').forEach(a=>a.remove());
+own.forEach(o=>{const a=el('a',{className:'own'});a.style.setProperty('--c','var(--t4)');const i=el('span',{className:'ni',textContent:'📝'});a.append(i,o.n);a.onclick=()=>{cur=o;q('nt').textContent=o.n;q('nx').value=o.t;q('nd').showModal()};nav.append(a)})}
+function list(){const l=q('ml');l.textContent='';nav.querySelectorAll('a[data-v]').forEach(a=>{const v=a.dataset.v;if(v==='home')return;const b=el('label'),c=el('input',{type:'checkbox',checked:!hide.includes(v)});c.onchange=()=>{hide=c.checked?hide.filter(x=>x!==v):[...hide,v];set('hide',hide);draw()};b.append(c,a.textContent.trim());l.append(b)});
+own.forEach((o,i)=>{const r=el('div',{className:'r'}),x=el('button',{textContent:'Remove'});x.onclick=()=>{if(x.textContent==='Remove'){x.textContent='Tap again to delete';return}own.splice(i,1);set('own',own);draw();list()};r.append(el('label',{textContent:o.n}),x);l.append(r)})}
+q('na').onclick=()=>{const n=q('nn').value.trim();if(!n)return;own.push({n,t:''});set('own',own);q('nn').value='';draw();list()};
+q('nx').oninput=()=>{cur.t=q('nx').value;set('own',own)};q('nc').onclick=()=>q('nd').close();
+function player(u){const m=(u||'').match(/open\.spotify\.com\/(?:intl-\w+\/)?(playlist|album|track|artist|show|episode)\/(\w+)/);if(!m)return false;q('sp').src=`https://open.spotify.com/embed/${m[1]}/${m[2]}`;q('sp').style.display='block';return true}
+q('sl').onclick=()=>{const u=q('su').value;if(!player(u))return alert('Paste a link from open.spotify.com');set('sp',u);q('md').close()};
+q('sh').onclick=()=>{if(!q('sp').src)return;q('sp').style.display=q('sp').style.display==='none'?'block':'none';q('md').close()};
+q('so').onclick=()=>{set('sp','');q('sp').removeAttribute('src');q('sp').style.display='none';q('su').value=''};
+q('mb').onclick=()=>{list();q('md').showModal()};q('mc').onclick=()=>q('md').close();
+draw();q('su').value=get('sp','');player(get('sp',''))})();</script>
 </body>
 </html>
