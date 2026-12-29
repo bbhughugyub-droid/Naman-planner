@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My 2027</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#123c3a">
+<style>
+:root{--bg:#123c3a;--card:#1b504c;--ink:#f4fbf7;--sun:#ffd166;--soft:#a9d3c6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+section{background:var(--card);border-radius:22px;padding:16px}.wide{grid-column:1/-1}
+h1{margin:0;font-size:2rem}h2{margin:0 0 10px;font-size:1.1rem}p{color:var(--soft);margin:8px 0}
+button,input{font:inherit;border-radius:12px;border:0;padding:10px 14px}button{background:var(--sun);color:#1c2b12;font-weight:700;cursor:pointer}
+input[type=text],input[type=time]{background:#fff;color:#111}
+#photos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.ph{aspect-ratio:3/4;border:5px solid #fff;border-radius:10px;background:#2a6a64 center/cover;display:grid;place-items:center;font-size:2rem;cursor:pointer;transform:rotate(-3deg)}
+.ph:nth-child(even){transform:rotate(3deg)}
+#year{position:absolute;inset:0;margin:auto;height:max-content;width:max-content;padding:0 24px;border-radius:40px;background:#fff3;backdrop-filter:blur(8px);font:900 clamp(2.5rem,12vw,6rem) monospace;pointer-events:none}
+ul{list-style:none;padding:0;margin:0 0 10px}li{display:flex;gap:8px;align-items:center;padding:6px 0}li span{flex:1}li.done span{text-decoration:line-through;opacity:.6}
+li button{background:transparent;color:var(--soft);padding:2px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input[type=text]{flex:1;min-width:0}
+#clock{font-size:2.6rem;font-weight:800;margin:4px 0}
+dialog{border:0;border-radius:20px;padding:24px;text-align:center;max-width:320px}
+</style></head><body><main>
+<header class="wide"><h1>My 2027</h1><p id="count"></p></header>
+<section class="wide"><div id="photos"></div><p>Tap a frame to add your photo.</p><input type="file" id="file" accept="image/*" hidden></section>
+<section><h2>YouTube limit</h2><div id="clock">30:00</div><div class="row"><button id="yt">Start and open YouTube</button><button id="stop">Stop</button></div><p>Start YouTube from here to be timed.</p></section>
+<section><h2>Study reminder</h2><div class="row"><input type="time" id="time" value="18:00"><button id="set">Save</button><button id="ics">Add to calendar</button></div><p id="msg">Calendar reminders work even when this app is closed.</p></section>
+<section><h2>My goals</h2><ul id="goals"></ul><div class="row"><input type="text" id="g" placeholder="New goal"><button data-add="goals">Add</button></div></section>
+<section><h2>Today's plan</h2><ul id="plan"></ul><div class="row"><input type="text" id="p" placeholder="Study maths 5 pm"><button data-add="plan">Add</button></div></section>
+</main><dialog id="pop"><h2 id="pt"></h2><button onclick="pop.close()">OK</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const ask=()=>{if('Notification' in window)Notification.requestPermission()};
+function alertMe(t){$('pt').textContent=t;if(!pop.open)pop.showModal();navigator.vibrate?.([300,100,300]);
+ if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification(t))}
+let photos=get('photos',[]),slot=0;
+function draw(){$('photos').innerHTML='';for(let i=0;i<8;i++){const d=document.createElement('button');d.className='ph';d.setAttribute('aria-label','Photo '+(i+1));
+ if(photos[i])d.style.backgroundImage=`url(${photos[i]})`;else d.textContent='+';d.onclick=()=>{slot=i;$('file').click()};$('photos').append(d)}
+ const y=document.createElement('div');y.id='year';y.textContent='2027';$('photos').append(y)}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f);const s=Math.min(1,500/Math.max(im.width,im.height));
+ const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ photos[slot]=c.toDataURL('image/jpeg',.75);if(!set('photos',photos))alertMe('Storage is full, photo not saved');draw();e.target.value=''};
+function list(k){const u=$(k),a=get(k,[]);u.innerHTML='';a.forEach((x,i)=>{const li=document.createElement('li');li.className=x.done?'done':'';
+ const c=document.createElement('input');c.type='checkbox';c.checked=x.done;c.onchange=()=>{a[i].done=c.checked;set(k,a);list(k)};
+ const s=document.createElement('span');s.textContent=x.t;
+ const e=document.createElement('button');e.textContent='Edit';e.onclick=()=>{const n=document.createElement('input');n.type='text';n.value=x.t;n.onchange=()=>{a[i].t=n.value;set(k,a);list(k)};s.replaceWith(n);n.focus()};
+ const r=document.createElement('button');r.textContent='✕';r.onclick=()=>{a.splice(i,1);set(k,a);list(k)};li.append(c,s,e,r);u.append(li)})}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add,i=b.previousElementSibling,a=get(k,[]);if(!i.value.trim())return;a.push({t:i.value.trim()});set(k,a);i.value='';list(k)});
+$('yt').onclick=()=>{ask();set('end',Date.now()+18e5);window.open('https://m.youtube.com','_blank')};
+$('stop').onclick=()=>{set('end',0);tick()};
+$('time').value=get('time','18:00');
+$('set').onclick=()=>{ask();set('time',$('time').value);$('msg').textContent='Saved. Rings while the app is open.'};
+$('ics').onclick=()=>{const t=($('time').value||'18:00').replace(':','');const n=new Date();const d=n.getFullYear()+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0');
+ const s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//my2027//EN','BEGIN:VEVENT','UID:study@my2027','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t+'00','DURATION:PT1H','RRULE:FREQ=DAILY','SUMMARY:Study time','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Study time','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/calendar'}));a.download='study.ics';a.click()};
+function tick(){const now=new Date(),end=get('end',0),left=end?Math.max(0,Math.ceil((end-now)/1000)):1800;
+ $('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ if(end&&!left){set('end',0);alertMe('30 minutes of YouTube done. Time to stop!')}
+ const hm=now.toTimeString().slice(0,5),day=now.toDateString();
+ if(hm===get('time','')&&get('rang','')!==day){set('rang',day);alertMe('Time to study!')}
+ const d=Math.ceil((new Date(2027,0,1)-now)/864e5);$('count').textContent=d>0?d+' days to 2027':'2027 is here'}
+draw();list('goals');list('plan');tick();setInterval(tick,1000);
+</script></body></html>
